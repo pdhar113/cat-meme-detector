@@ -6,8 +6,11 @@ A Python application that uses MediaPipe to detect facial expressions and displa
 
 - **Real-time camera processing** - Live video feed analysis
 - **Facial landmark detection** - Uses MediaPipe face mesh for accurate mouth detection
+- **Tongue detection** - Detects when tongue is sticking out
+- **Pointing gesture detection** - Recognizes finger pointing up gesture
+- **Both hands up detection** - Detects when both hands are raised
 - **Dual window display** - Camera feed + meme display
-- **Customizable memes** - Uses `blank.jpg` for closed mouth and `mouth.jpg` for open mouth
+- **Multiple memes** - Displays different memes based on detected gestures
 - **Smooth transitions** - History-based smoothing for stable detection
 
 ## Quick Start
@@ -24,6 +27,8 @@ pip install -r requirements.txt
 # Ensure you have the required images in the project directory:
 # - blank.jpg (displayed when mouth is closed)
 # - mouth.jpg (displayed when mouth is open)
+# - actually-cat.jpg (displayed when pointing gesture detected)
+# - happy-cat.jpg (displayed when both hands are up)
 
 # Run the application
 python meme_detector.py
@@ -33,7 +38,7 @@ python meme_detector.py
 
 - **Python 3.7+** (tested with Python 3.8+)
 - **Camera access** (webcam or built-in camera)
-- **Required images**: `blank.jpg` and `mouth.jpg` in the project directory
+- **Required images**: `blank.jpg`, `mouth.jpg`, `actually-cat.jpg`, and `happy-cat.jpg` in the project directory
 
 ### Dependencies
 - `opencv-python==4.8.1.78` - Computer vision and camera handling
@@ -44,28 +49,37 @@ python meme_detector.py
 
 1. **Start the application**:
    ```bash
-   python meme_detector.py
-   # or
-   python meme_detector_gui.py  # GUI version
+   python meme_detector.py                    # Uses default camera (ID 1)
+   python meme_detector.py --camera-id 0     # Use built-in camera (ID 0)
    ```
 
-2. **Two windows will open** (CLI version):
+2. **Window display**:
    - **Camera Feed**: Shows your live camera with status indicators
-   - **Meme Display**: Shows the appropriate meme based on your mouth state
+   - **Meme Display**: Shows the appropriate meme based on your gestures
 
-3. **Controls**:
-   - Press `q` to quit the CLI application
-   - Close the GUI window to quit the GUI application
+3. **Gestures** (in priority order):
+   - **Both hands up** ✋✋ → Shows `happy-cat.jpg`
+   - **Pointing up** ☝ → Shows `actually-cat.jpg`
+   - **Mouth open + Tongue out** 👅 → Shows `mouth.jpg`
+   - **Mouth open** 😮 → Shows `mouth.jpg`
+   - **Mouth closed** 😐 → Shows `blank.jpg`
+
+4. **Controls**:
+   - Press `q` to quit the application
    - Make sure your face is visible in the camera
-   - Open/close your mouth to see different memes
+   - Perform gestures to see different memes
 
 ## How it Works
 
 1. **Camera Capture**: Captures video frames from your webcam
 2. **Face Detection**: MediaPipe detects facial landmarks in real-time
-3. **Mouth Analysis**: Calculates mouth opening using specific landmark points
-4. **Threshold Detection**: Determines if mouth is open or closed
-5. **Meme Display**: Shows appropriate image based on mouth state
+3. **Gesture Detection**: Analyzes:
+   - **Mouth state**: Calculates mouth opening using facial landmarks
+   - **Tongue detection**: Detects if tongue tip extends below lower lip
+   - **Pointing gesture**: Checks if index finger is extended and highest
+   - **Both hands up**: Detects when both hands are raised above frame center
+4. **Priority-based selection**: Chooses which meme to display based on detected gestures
+5. **Meme Display**: Shows appropriate image with live status indicators
 
 ## Troubleshooting
 
@@ -86,12 +100,14 @@ pip install opencv-python==4.8.1.78 mediapipe==0.10.8 numpy==1.24.3
 ```
 
 **Images not displaying:**
-- Verify `blank.jpg` and `mouth.jpg` are in the project directory
+- Verify all 4 images are in the project directory: `blank.jpg`, `mouth.jpg`, `actually-cat.jpg`, `happy-cat.jpg`
 - Check file permissions and image formats (JPG/JPEG)
+- Application will print warnings if images fail to load
 
 **Detection too sensitive/not sensitive:**
-- Edit `meme_detector.py`: adjust `mouth_open_threshold` value
+- Edit `meme_detector.py`: adjust `mouth_open_threshold` value (currently 30.0)
 - Lower value = more sensitive, higher value = less sensitive
+- Adjust gesture detection margins (e.g., `extension_ok`, `margin` for pointing detection)
 
 **Python version issues:**
 - Ensure Python 3.7+ is installed
@@ -115,13 +131,13 @@ pip install opencv-python==4.8.1.78 mediapipe==0.10.8 numpy==1.24.3
 
 ```
 meme-detector/
-├── meme_detector.py    # Main application (CLI)
-├── meme_detector_gui.py# GUI application
-├── requirements.txt    # Python dependencies
-├── README.md           # This file
-├── .gitignore          # Git ignore rules (if present)
-├── blank.jpg           # Meme for closed mouth
-└── mouth.jpg           # Meme for open mouth
+├── meme_detector.py      # Main application
+├── requirements.txt      # Python dependencies
+├── README.md             # This file
+├── blank.jpg             # Meme for closed mouth
+├── mouth.jpg             # Meme for open mouth
+├── actually-cat.jpg      # Meme for pointing gesture
+└── happy-cat.jpg         # Meme for both hands up
 ```
 
 ## Contributing
@@ -132,9 +148,6 @@ meme-detector/
 4. Test thoroughly
 5. Submit a pull request
 
-## License
-
-This project is open source. See LICENSE file for details.
 
 ## Support
 

@@ -57,8 +57,6 @@ class MemeDetector:
         self.tongue_out_history = []
         self.hands_up_history = []
         self.history_size = 5  # Number of frames to consider for smoothing
-        # Camera device id (0 = default / built-in). Set to USB camera index if needed.
-        self.camera_id = int(camera_id)
     
     def calculate_mouth_openness(self, landmarks):
         """Simple mouth openness detection"""
@@ -115,10 +113,9 @@ class MemeDetector:
                 # Detect tongue
                 tongue_out = self.detect_tongue_out(landmarks)
                 
-                # Lower sensitivity threshold when tongue is out
-                # If tongue is detected, we decrease sensitivity (higher threshold needed)
+                # Adjust threshold based on tongue detection
                 if tongue_out:
-                    mouth_open_threshold = 25.0  # Lower threshold for better sensitivity
+                    mouth_open_threshold = 30.0  # Standard threshold
                 else:
                     mouth_open_threshold = 30.0  # Standard threshold
                 
@@ -207,12 +204,6 @@ class MemeDetector:
             self.pointing_history.pop(0)
         
         # Use majority vote from history (2 out of 3 frames)
-        pointing_detected = sum(self.pointing_history) > len(self.pointing_history) / 2
-        self.pointing_history.append(pointing_detected)
-        if len(self.pointing_history) > self.history_size:
-            self.pointing_history.pop(0)
-        
-        # Use majority vote from history for stability
         pointing_detected = sum(self.pointing_history) > len(self.pointing_history) / 2
         
         return pointing_detected
