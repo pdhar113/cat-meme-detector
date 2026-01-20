@@ -19,7 +19,7 @@ A Python application that uses MediaPipe to detect facial expressions and displa
 ```bash
 # Clone or download the project
 git clone <repository-url>
-cd meme-detector
+cd cat-main
 
 # Install dependencies
 pip install -r requirements.txt
@@ -30,8 +30,11 @@ pip install -r requirements.txt
 # - actually-cat.jpg (displayed when pointing gesture detected)
 # - happy-cat.jpg (displayed when both hands are up)
 
-# Run the application
+# Run the application with default camera (ID 1)
 python meme_detector.py
+
+# Or specify a different camera ID
+python meme_detector.py --camera-id 0
 ```
 
 ## Requirements
@@ -54,13 +57,13 @@ python meme_detector.py
    ```
 
 2. **Window display**:
-   - **Camera Feed**: Shows your live camera with status indicators
-   - **Meme Display**: Shows the appropriate meme based on your gestures
+   - **Camera Feed**: Shows your live camera with real-time status indicators
+   - **Meme Display**: Shows the appropriate meme based on your gestures (400x400 window)
 
 3. **Gestures** (in priority order):
-   - **Both hands up** ✋✋ → Shows `happy-cat.jpg`
-   - **Pointing up** ☝ → Shows `actually-cat.jpg`
-   - **Mouth open + Tongue out** 👅 → Shows `mouth.jpg`
+   - **Both hands up** ✋✋ → Shows `happy-cat.jpg` (with "HAPPY CAT meme" status)
+   - **Pointing up** ☝ → Shows `actually-cat.jpg` (with "CAT meme" status)
+   - **Mouth open + Tongue out** 👅 → Shows `mouth.jpg` (Tongue detected!)
    - **Mouth open** 😮 → Shows `mouth.jpg`
    - **Mouth closed** 😐 → Shows `blank.jpg`
 
@@ -68,18 +71,21 @@ python meme_detector.py
    - Press `q` to quit the application
    - Make sure your face is visible in the camera
    - Perform gestures to see different memes
+   - Real-time detection with frame-by-frame feedback in console every 30 frames
 
 ## How it Works
 
-1. **Camera Capture**: Captures video frames from your webcam
-2. **Face Detection**: MediaPipe detects facial landmarks in real-time
-3. **Gesture Detection**: Analyzes:
-   - **Mouth state**: Calculates mouth opening using facial landmarks
-   - **Tongue detection**: Detects if tongue tip extends below lower lip
-   - **Pointing gesture**: Checks if index finger is extended and highest
-   - **Both hands up**: Detects when both hands are raised above frame center
-4. **Priority-based selection**: Chooses which meme to display based on detected gestures
-5. **Meme Display**: Shows appropriate image with live status indicators
+1. **Camera Capture**: Captures video frames from your webcam and flips them horizontally for mirror effect
+2. **Face Detection**: MediaPipe detects facial landmarks using face mesh detection with up to 1 face
+3. **Hand Detection**: Dual-hand tracking for gesture recognition
+4. **Gesture Detection**: Analyzes:
+   - **Mouth state**: Calculates mouth opening using vertical distance between upper lip (landmark 13) and lower lip (landmark 18), threshold of 30.0 pixels
+   - **Tongue detection**: Detects if tongue tip (landmark 14) extends at least 5 pixels below lower lip
+   - **Pointing gesture**: Checks if index finger is extended and highest compared to other fingers (with 3% tolerance and 0.015 margin)
+   - **Both hands up**: Detects when both hands are raised with middle finger tips above 0.4 of frame height
+5. **History-based smoothing**: Uses majority voting from 3-5 frame history for stable detection
+6. **Priority-based selection**: Chooses which meme to display based on gesture priority
+7. **Meme Display**: Shows appropriate image (400x400) with live status indicators and frame count logging
 
 ## Troubleshooting
 
@@ -107,7 +113,8 @@ pip install opencv-python==4.8.1.78 mediapipe==0.10.8 numpy==1.24.3
 **Detection too sensitive/not sensitive:**
 - Edit `meme_detector.py`: adjust `mouth_open_threshold` value (currently 30.0)
 - Lower value = more sensitive, higher value = less sensitive
-- Adjust gesture detection margins (e.g., `extension_ok`, `margin` for pointing detection)
+- For pointing detection: adjust `extension_ok` tolerance (currently 1.03 = 3% more extended) and `margin` (currently 0.015)
+- For hands up detection: adjust hand height threshold (currently 0.4) and vertical margin (currently 0.1)
 
 **Python version issues:**
 - Ensure Python 3.7+ is installed
@@ -130,14 +137,15 @@ pip install opencv-python==4.8.1.78 mediapipe==0.10.8 numpy==1.24.3
 ## Project Structure
 
 ```
-meme-detector/
-├── meme_detector.py      # Main application
-├── requirements.txt      # Python dependencies
-├── README.md             # This file
-├── blank.jpg             # Meme for closed mouth
-├── mouth.jpg             # Meme for open mouth
-├── actually-cat.jpg      # Meme for pointing gesture
-└── happy-cat.jpg         # Meme for both hands up
+cat-main/
+├── meme_detector.py        # Main application with MemeDetector class
+├── requirements.txt        # Python dependencies
+├── README.md              # This file
+├── .git/                  # Git repository
+├── blank.jpg              # Meme for closed mouth
+├── mouth.jpg              # Meme for open mouth
+├── actually-cat.jpg       # Meme for pointing gesture
+└── happy-cat.jpg          # Meme for both hands up
 ```
 
 ## Contributing
