@@ -24,36 +24,53 @@ cd cat-main
 # Install dependencies
 pip install -r requirements.txt
 
-# Ensure you have the required images in the project directory:
-# - blank.jpg (displayed when mouth is closed)
-# - mouth.jpg (displayed when mouth is open)
-# - actually-cat.jpg (displayed when pointing gesture detected)
-# - happy-cat.jpg (displayed when both hands are up)
-
 # Run the application with default camera (ID 1)
-python meme_detector.py
+python main.py
 
 # Or specify a different camera ID
-python meme_detector.py --camera-id 0
+python main.py --camera-id 0
 ```
 
 ## Requirements
 
-- **Python 3.7+** (tested with Python 3.8+)
-- **Camera access** (webcam or built-in camera)
-- **Required images**: `blank.jpg`, `mouth.jpg`, `actually-cat.jpg`, and `happy-cat.jpg` in the project directory
+### System Requirements
+- **Python 3.7+** (tested with Python 3.11+)
+- **Camera**: Webcam or built-in camera access
+- **OS**: Windows, macOS, or Linux
+- **RAM**: Minimum 2GB (4GB+ recommended for smooth performance)
 
-### Dependencies
-- `opencv-python==4.8.1.78` - Computer vision and camera handling
-- `mediapipe==0.10.8` - Facial landmark detection
-- `numpy==1.24.3` - Numerical computations
+### Python Dependencies
+All dependencies are listed in `requirements.txt`:
+
+```
+mediapipe==0.10.8      # Facial and hand landmark detection
+opencv-python==4.8.1.78  # Computer vision and camera handling
+numpy==1.24.3          # Numerical computations
+```
+
+**Install all dependencies:**
+```bash
+pip install -r requirements.txt
+```
+
+**Or install individually:**
+```bash
+pip install mediapipe==0.10.8 opencv-python==4.8.1.78 numpy==1.24.3
+```
+
+### File Requirements
+- **images/** folder containing 4 meme images:
+  - `blank.jpg` - Displayed when mouth is closed
+  - `mouth.jpg` - Displayed when mouth is open
+  - `actually-cat.jpg` - Displayed when pointing gesture detected
+  - `happy-cat.jpg` - Displayed when both hands are up
 
 ## Usage
 
 1. **Start the application**:
    ```bash
-   python meme_detector.py                    # Uses default camera (ID 1)
-   python meme_detector.py --camera-id 0     # Use built-in camera (ID 0)
+   python main.py                    # Uses default camera (ID 1)
+   python main.py --camera-id 0     # Use built-in camera (ID 0)
    ```
 
 2. **Window display**:
@@ -75,17 +92,20 @@ python meme_detector.py --camera-id 0
 
 ## How it Works
 
-1. **Camera Capture**: Captures video frames from your webcam and flips them horizontally for mirror effect
-2. **Face Detection**: MediaPipe detects facial landmarks using face mesh detection with up to 1 face
-3. **Hand Detection**: Dual-hand tracking for gesture recognition
-4. **Gesture Detection**: Analyzes:
-   - **Mouth state**: Calculates mouth opening using vertical distance between upper lip (landmark 13) and lower lip (landmark 18), threshold of 30.0 pixels
-   - **Tongue detection**: Detects if tongue tip (landmark 14) extends at least 5 pixels below lower lip
-   - **Pointing gesture**: Checks if index finger is extended and highest compared to other fingers (with 3% tolerance and 0.015 margin)
-   - **Both hands up**: Detects when both hands are raised with middle finger tips above 0.4 of frame height
-5. **History-based smoothing**: Uses majority voting from 3-5 frame history for stable detection
-6. **Priority-based selection**: Chooses which meme to display based on gesture priority
-7. **Meme Display**: Shows appropriate image (400x400) with live status indicators and frame count logging
+1. **Camera Capture** - Captures and mirrors video frames for natural display
+2. **Face Detection** - `FaceDetector` analyzes mouth state and tongue position
+3. **Hand Detection** - `HandDetector` recognizes pointing and hands-up gestures  
+4. **Gesture Analysis** - Evaluates multiple inputs with history-based smoothing
+5. **Meme Selection** - `MemeManager` prioritizes and displays appropriate image
+6. **Real-time Display** - Shows camera feed + meme with status indicators
+
+### Detection Details
+
+- **Mouth**: Vertical distance between lips > 30 pixels = open
+- **Tongue**: Extends ≥5 pixels below lower lip  
+- **Pointing**: Index finger extended and highest (3% tolerance)
+- **Both hands**: Middle fingers above 0.4 frame height
+- **Smoothing**: Majority voting from 3-5 frame history for stability
 
 ## Troubleshooting
 
@@ -108,10 +128,10 @@ pip install opencv-python==4.8.1.78 mediapipe==0.10.8 numpy==1.24.3
 **Images not displaying:**
 - Verify all 4 images are in the project directory: `blank.jpg`, `mouth.jpg`, `actually-cat.jpg`, `happy-cat.jpg`
 - Check file permissions and image formats (JPG/JPEG)
-- Application will print warnings if images fail to load
-
-**Detection too sensitive/not sensitive:**
-- Edit `meme_detector.py`: adjust `mouth_open_threshold` value (currently 30.0)
+- Applicface_detector.py`: adjust `mouth_open_threshold` (currently 30.0)
+- Edit `hand_detector.py`: adjust thresholds and margins for pointing/hands-up detection
+- Lower mouth threshold = more sensitive to open mouth
+- Adjust `margin` (currently 0.015) and `extension_ok` (currently 1.03) for pointing
 - Lower value = more sensitive, higher value = less sensitive
 - For pointing detection: adjust `extension_ok` tolerance (currently 1.03 = 3% more extended) and `margin` (currently 0.015)
 - For hands up detection: adjust hand height threshold (currently 0.4) and vertical margin (currently 0.1)
@@ -138,14 +158,18 @@ pip install opencv-python==4.8.1.78 mediapipe==0.10.8 numpy==1.24.3
 
 ```
 cat-main/
-├── meme_detector.py        # Main application with MemeDetector class
+├── main.py                 # Entry point - runs MemeDetectorApp
+├── face_detector.py        # FaceDetector class - mouth/tongue detection
+├── hand_detector.py        # HandDetector class - gesture recognition
+├── meme_manager.py         # MemeManager class - image loading & selection
+├── images/                 # Meme images folder
+│   ├── blank.jpg          # Displayed when mouth closed
+│   ├── mouth.jpg          # Displayed when mouth open
+│   ├── actually-cat.jpg   # Displayed when pointing detected
+│   └── happy-cat.jpg      # Displayed when both hands up
 ├── requirements.txt        # Python dependencies
 ├── README.md              # This file
-├── .git/                  # Git repository
-├── blank.jpg              # Meme for closed mouth
-├── mouth.jpg              # Meme for open mouth
-├── actually-cat.jpg       # Meme for pointing gesture
-└── happy-cat.jpg          # Meme for both hands up
+└── .git/                  # Git repository
 ```
 
 ## Contributing
